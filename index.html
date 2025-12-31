@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1b26">
+    <title>EPUB-TO-MD</title>
+    <style>
+/* Source: css/style.css */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-primary: #1a1b26;
+    --bg-secondary: #24283b;
+    --bg-tertiary: #414868;
+    --text-primary: #c0caf5;
+    --text-secondary: #a9b1d6;
+    --accent-blue: #7aa2f7;
+    --accent-green: #9ece6a;
+    --accent-purple: #bb9af7;
+    --accent-red: #f7768e;
+    --border-color: #414868;
+}
+
+:root[data-theme="light"] {
+    --bg-primary: #f8f9fa;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #e9ecef;
+    --text-primary: #212529;
+    --text-secondary: #6c757d;
+    --accent-blue: #007bff;
+    --accent-green: #28a745;
+    --accent-purple: #6f42c1;
+    --accent-red: #dc3545;
+    --border-color: #dee2e6;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 15px;
+    padding-bottom: 40px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 20px;
+    padding-top: 10px;
+}
+
+.header-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+header h1 {
+    color: var(--accent-blue);
+    font-size: 1.8em;
+    margin-bottom: 0;
+    word-wrap: break-word;
+}
+
+.theme-toggle {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 8px 16px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    min-height: 36px;
+}
+
+.theme-toggle:hover {
+    background: var(--border-color);
+}
+
+.card {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card h2 {
+    color: var(--accent-blue);
+    margin-bottom: 12px;
+    font-size: 1.2em;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+}
+
+.file-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.file-name {
+    color: var(--text-secondary);
+    font-style: italic;
+    word-break: break-all;
+    flex: 1;
+    min-width: 0;
+}
+
+.btn-primary, .btn-secondary, .btn-convert, .btn-delete, .add-range-btn, .volume-add-btn {
+    padding: 14px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+}
+
+.btn-primary {
+    background: var(--accent-blue);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #6a92e7;
+    transform: translateY(-2px);
+}
+
+.btn-secondary {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+    background: var(--border-color);
+}
+
+.btn-convert {
+    background: var(--accent-blue);
+    color: white;
+    width: 100%;
+    font-size: 16px;
+}
+
+.btn-convert:hover:not(:disabled) {
+    background: #6a92e7;
+    transform: translateY(-2px);
+}
+
+.btn-convert:disabled {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-delete {
+    background: var(--accent-red);
+    color: white;
+    font-size: 14px;
+    border-radius: 4px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.btn-delete:hover {
+    background: #e5657c;
+}
+
+.work-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+@media (max-width: 768px) {
+    .work-area {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    
+    .container {
+        padding: 10px;
+    }
+    
+    header h1 {
+        font-size: 1.5em;
+    }
+    
+    .card {
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+    
+    .btn-primary, .btn-secondary, .btn-convert, .btn-delete, .add-range-btn, .volume-add-btn {
+        padding: 12px 16px;
+        font-size: 15px;
+        min-height: 44px;
+    }
+}
+
+.ranges-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.ranges-table-container {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-primary);
+    margin-bottom: 12px;
+}
+
+#rangesTable {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-primary);
+    font-size: 13px;
+}
+
+#rangesTable th {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#rangesTable td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#rangesTable tr:last-child td {
+    border-bottom: none;
+}
+
+#rangesTable select {
+    width: 100%;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.add-range-btn {
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.add-range-btn:hover {
+    background: #6a92e7;
+    transform: translateY(-2px);
+}
+
+.tabs {
+    background: var(--bg-primary);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.tab-headers {
+    display: flex;
+    background: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+}
+
+.tab-header {
+    flex: 1;
+    padding: 12px 8px;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.3s ease;
+    font-size: 13px;
+    min-width: 80px;
+}
+
+.tab-header.active {
+    background: var(--accent-blue);
+    color: white;
+}
+
+.tab-header:hover:not(.active) {
+    background: var(--border-color);
+}
+
+.tab-content {
+    display: none;
+    padding: 15px;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.setting-group {
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+}
+
+.setting-group label {
+    min-width: 160px;
+    font-size: 14px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+select, input[type="number"], input[type="text"] {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text-primary);
+    min-width: 120px;
+    font-size: 14px;
+}
+
+input[type="checkbox"], input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-blue);
+    flex-shrink: 0;
+}
+
+.volume-table-container {
+    max-height: 150px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+#volumeTable {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-primary);
+    font-size: 13px;
+}
+
+#volumeTable th {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#volumeTable td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#volumeTable tr:last-child td {
+    border-bottom: none;
+}
+
+#volumeTable tr.selected {
+    background: var(--accent-blue);
+    color: white;
+}
+
+.action-section {
+    margin-bottom: 10px;
+}
+
+.progress {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 20px;
+    background: var(--bg-primary);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-green) 0%, var(--accent-blue) 100%);
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+.status-bar {
+    background: var(--bg-tertiary);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    border-left: 4px solid var(--accent-blue);
+    font-size: 14px;
+}
+
+#statusLabel {
+    color: var(--accent-purple);
+    font-weight: 500;
+}
+
+.download-section {
+    display: none;
+    margin-top: 15px;
+    animation: fadeIn 0.3s ease;
+}
+
+.download-section.active {
+    display: block;
+}
+
+.download-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.download-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.download-link:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--accent-blue);
+}
+
+.download-link .file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.download-link .file-name {
+    font-weight: 600;
+    color: var(--accent-blue);
+}
+
+.download-link .file-size {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.download-link .download-btn {
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.3s ease;
+    min-height: auto;
+}
+
+.download-link .download-btn:hover {
+    background: #6a92e7;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-blue);
+}
+
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--border-color);
+    border-radius: 50%;
+    border-top-color: var(--accent-blue);
+    animation: spin 1s ease-in-out infinite;
+}
+
+.btn-delete-small {
+    background: var(--accent-red);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 14px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 5px;
+    min-height: auto;
+}
+
+.btn-delete-small:hover {
+    background: #e5657c;
+}
+
+.btn-set-last {
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 14px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 5px;
+    min-height: auto;
+}
+
+.btn-set-last:hover {
+    background: #6a92e7;
+}
+
+.volume-add-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.volume-add-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.volume-add-row label {
+    min-width: 80px;
+    font-size: 14px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.volume-add-row input {
+    flex: 1;
+    min-width: 150px;
+}
+
+.volume-add-btn {
+    width: 100%;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+    .setting-group {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .setting-group label {
+        min-width: 140px;
+        white-space: normal;
+    }
+    
+    select, input[type="number"], input[type="text"] {
+        min-width: 100%;
+        width: 100%;
+    }
+    
+    .tab-headers {
+        flex-direction: column;
+    }
+    
+    .tab-header {
+        min-width: auto;
+    }
+    
+    .file-section {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    
+    .download-link {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+    
+    .download-link .download-btn {
+        align-self: stretch;
+        text-align: center;
+    }
+
+    .volume-add-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .volume-add-row label {
+        min-width: auto;
+        white-space: normal;
+    }
+
+    .setting-group {
+        align-items: flex-start;
+    }
+    
+    .setting-group label {
+        min-width: 140px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .btn-primary:hover, 
+    .btn-secondary:hover, 
+    .btn-convert:hover, 
+    .btn-delete:hover,
+    .download-link:hover,
+    .add-range-btn:hover {
+        transform: none;
+    }
+    
+    .btn-primary, .btn-secondary, .btn-convert, .btn-delete, .add-range-btn, .volume-add-btn {
+        min-height: 44px;
+    }
+}
+</style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.2/turndown.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1>EPUB to MD Converter</h1>
+                <button class="theme-toggle" id="themeToggle">Светлая тема</button>
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>Исходный файл</h2>
+            <div class="file-section">
+                <button id="selectFile" class="btn-primary">Выбрать EPUB</button>
+                <span id="fileName" class="file-name">Файл не выбран</span>
+            </div>
+        </div>
+
+        <div class="work-area">
+            <div class="card ranges-card">
+                <h2>Диапазоны глав для конвертации</h2>
+                <div class="ranges-table-container">
+                    <table id="rangesTable">
+                        <thead>
+                            <tr>
+                                <th>С главы</th>
+                                <th>По главу</th>
+                                <th>Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rangesTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <button id="addRange" class="add-range-btn">+ Добавить диапазон</button>
+            </div>
+
+            <div class="card settings-card">
+                <div class="tabs">
+                    <div class="tab-headers">
+                        <button class="tab-header active" data-tab="payment">Платность</button>
+                        <button class="tab-header" data-tab="volumes">Тома</button>
+                        <button class="tab-header" data-tab="export">Экспорт</button>
+                    </div>
+
+                    <div class="tab-content active" id="paymentTab">
+                        <div class="setting-group">
+                            <input type="radio" id="all_paid" name="payment" value="all_paid" checked>
+                            <label for="all_paid">Все главы платные (1)</label>
+                        </div>
+                        <div class="setting-group">
+                            <input type="radio" id="all_free" name="payment" value="all_free">
+                            <label for="all_free">Все главы бесплатные (0)</label>
+                        </div>
+                        <div class="setting-group">
+                            <input type="radio" id="paid_from" name="payment" value="paid_from">
+                            <label for="paid_from">Платные начиная с:</label>
+                            <select id="paidFromChapter" disabled>
+                                <option value="0">Глава 1</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="volumesTab">
+                        <div class="volume-add-section">
+                            <div class="volume-add-row">
+                                <label>С главы:</label>
+                                <select id="volumeChapter">
+                                    <option value="0">Глава 1</option>
+                                </select>
+                                <input type="text" id="volumeName" placeholder="Название тома">
+                            </div>
+                            <button id="addVolume" class="btn-primary volume-add-btn">+ Добавить том</button>
+                        </div>
+                        <div class="volume-table-container">
+                            <table id="volumeTable">
+                                <thead>
+                                    <tr>
+                                        <th>С главы №</th>
+                                        <th>Том</th>
+                                        <th>Действие</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="volumeTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        <button id="deleteVolume" class="btn-delete" style="display: none;">Удалить выбранное правило</button>
+                    </div>
+
+                    <div class="tab-content" id="exportTab">
+                        <div class="setting-group">
+                            <input type="checkbox" id="splitFiles">
+                            <label for="splitFiles">Разбивать результат на части</label>
+                        </div>
+                        <div class="setting-group">
+                            <label>Кол-во глав в файле:</label>
+                            <input type="number" id="chunkSize" value="50" min="1" disabled>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-section">
+            <button id="convertBtn" class="btn-convert" disabled>КОНВЕРТИРОВАТЬ ВЫБРАННОЕ</button>
+            <div class="progress" id="progressBar" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span id="progressText">0%</span>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span id="statusLabel">Ожидание...</span>
+        </div>
+
+        <div class="card download-section" id="downloadSection">
+            <h2>Результаты конвертации</h2>
+            <div class="download-links" id="downloadLinks">
+            </div>
+        </div>
+    </div>
+
+    <script>
+// Source: js/app.js
+class EPUBConverter {
+    constructor() {
+        this.selectedFile = null;
+        this.chapters = [];
+        this.ranges = [];
+        this.volumeRules = new Map();
+        this.currentVolumeTableSelection = null;
+        this.isMobile = this.detectMobile();
+        this.generatedFiles = [];
+
+        this.turndownService = new TurndownService({
+            headingStyle: 'atx',
+            bulletListMarker: '-',
+            codeBlockStyle: 'fenced'
+        });
+
+        this.initTurndownRules();
+        this.initEventListeners();
+        this.initTabs();
+        this.initTheme();
+
+        this.volumeRules.set(0, "Том 1");
+        this.updateVolumeTable();
+        
+        this.addRange();
+        
+        this.showStatus('Готов к работе' + (this.isMobile ? ' (мобильная версия)' : ''));
+    }
+
+    detectMobile() {
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+               window.innerWidth < 768;
+    }
+
+    initTheme() {
+        const savedTheme = localStorage.getItem('epub-converter-theme') || 'dark';
+        this.setTheme(savedTheme);
+        
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            this.setTheme(newTheme);
+        });
+    }
+
+    setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('epub-converter-theme', theme);
+        
+        const toggleButton = document.getElementById('themeToggle');
+        toggleButton.textContent = theme === 'dark' ? 'Светлая тема' : 'Темная тема';
+        
+        const themeColor = theme === 'dark' ? '#1a1b26' : '#f8f9fa';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor);
+    }
+
+    initTurndownRules() {
+        // Удаляем изображения
+        this.turndownService.addRule('removeImages', {
+            filter: ['img'],
+            replacement: function() {
+                return '';
+            }
+        });
+
+        // Удаляем скрипты и стили
+        this.turndownService.addRule('removeScripts', {
+            filter: ['script', 'style', 'nav'],
+            replacement: function() {
+                return '';
+            }
+        });
+
+        // Обработка заголовков - как в Python коде
+        this.turndownService.addRule('headings', {
+            filter: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+            replacement: function(content) {
+                return '\n\n' + content + '\n\n';
+            }
+        });
+
+        // Сохранение переносов строк
+        this.turndownService.addRule('lineBreaks', {
+            filter: ['br'],
+            replacement: function() {
+                return '\n';
+            }
+        });
+
+        // Обработка параграфов
+        this.turndownService.addRule('paragraphs', {
+            filter: 'p',
+            replacement: function(content) {
+                return '\n\n' + content.trim() + '\n\n';
+            }
+        });
+    }
+
+    initEventListeners() {
+        document.getElementById('selectFile').addEventListener('click', () => this.selectFile());
+
+        document.querySelectorAll('input[name="payment"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                this.togglePaidFromSection(e.target.value);
+            });
+        });
+
+        document.getElementById('splitFiles').addEventListener('change', (e) => {
+            document.getElementById('chunkSize').disabled = !e.target.checked;
+        });
+
+        document.getElementById('addRange').addEventListener('click', () => this.addRange());
+
+        document.getElementById('addVolume').addEventListener('click', () => this.addVolumeRule());
+        document.getElementById('deleteVolume').addEventListener('click', () => this.deleteVolumeRule());
+
+        document.getElementById('convertBtn').addEventListener('click', () => this.convert());
+
+        document.getElementById('volumeTableBody').addEventListener('click', (e) => {
+            const row = e.target.closest('tr');
+            if (row) {
+                this.selectVolumeTableRow(row);
+            }
+        });
+    }
+
+    initTabs() {
+        document.querySelectorAll('.tab-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const tabName = header.getAttribute('data-tab');
+                this.switchTab(tabName);
+            });
+        });
+    }
+
+    switchTab(tabName) {
+        document.querySelectorAll('.tab-header').forEach(h => h.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        document.getElementById(`${tabName}Tab`).classList.add('active');
+    }
+
+    togglePaidFromSection(mode) {
+        document.getElementById('paidFromChapter').disabled = mode !== 'paid_from';
+    }
+
+    addRange(fromIndex = 0, toIndex = 0) {
+        const range = { from: fromIndex, to: toIndex };
+        this.ranges.push(range);
+        this.renderRangesTable();
+    }
+
+    removeRange(index) {
+        if (this.ranges.length > 1) {
+            this.ranges.splice(index, 1);
+            this.renderRangesTable();
+        }
+    }
+
+    setLastChapter(index) {
+        if (this.chapters.length > 0) {
+            this.ranges[index].to = this.chapters.length - 1;
+            this.renderRangesTable();
+        }
+    }
+
+    renderRangesTable() {
+        const tbody = document.getElementById('rangesTableBody');
+        tbody.innerHTML = '';
+
+        this.ranges.forEach((range, index) => {
+            const row = document.createElement('tr');
+            
+            const fromCell = document.createElement('td');
+            const fromSelect = document.createElement('select');
+            fromSelect.className = 'range-from';
+            
+            this.chapters.forEach((chapter, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i + 1}. ${chapter.title}`;
+                if (i === range.from) option.selected = true;
+                fromSelect.appendChild(option);
+            });
+            
+            fromSelect.addEventListener('change', (e) => {
+                this.ranges[index].from = parseInt(e.target.value);
+            });
+            
+            fromCell.appendChild(fromSelect);
+            
+            const toCell = document.createElement('td');
+            const toSelect = document.createElement('select');
+            toSelect.className = 'range-to';
+            
+            this.chapters.forEach((chapter, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i + 1}. ${chapter.title}`;
+                if (i === range.to) option.selected = true;
+                toSelect.appendChild(option);
+            });
+            
+            toSelect.addEventListener('change', (e) => {
+                this.ranges[index].to = parseInt(e.target.value);
+            });
+            
+            toCell.appendChild(toSelect);
+            
+            const actionCell = document.createElement('td');
+            const actionContainer = document.createElement('div');
+            actionContainer.style.display = 'flex';
+            actionContainer.style.gap = '5px';
+            
+            if (this.ranges.length > 1) {
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn-delete-small';
+                deleteBtn.textContent = '×';
+                deleteBtn.title = 'Удалить диапазон';
+                deleteBtn.addEventListener('click', () => this.removeRange(index));
+                actionContainer.appendChild(deleteBtn);
+            }
+            
+            const setLastBtn = document.createElement('button');
+            setLastBtn.className = 'btn-set-last';
+            setLastBtn.textContent = '»';
+            setLastBtn.title = 'Установить последнюю главу';
+            setLastBtn.addEventListener('click', () => this.setLastChapter(index));
+            actionContainer.appendChild(setLastBtn);
+            
+            actionCell.appendChild(actionContainer);
+            
+            row.appendChild(fromCell);
+            row.appendChild(toCell);
+            row.appendChild(actionCell);
+            
+            tbody.appendChild(row);
+        });
+
+        this.updateSelectionCount();
+    }
+
+    updateRangeOptions() {
+        this.ranges.forEach((range, index) => {
+            if (range.from >= this.chapters.length) range.from = 0;
+            if (range.to >= this.chapters.length) range.to = this.chapters.length - 1;
+        });
+        
+        this.renderRangesTable();
+    }
+
+    getSelectedChapters() {
+        const selected = new Set();
+        
+        this.ranges.forEach(range => {
+            const start = Math.min(range.from, range.to);
+            const end = Math.max(range.from, range.to);
+            
+            for (let i = start; i <= end; i++) {
+                if (i >= 0 && i < this.chapters.length) {
+                    selected.add(i);
+                }
+            }
+        });
+        
+        return selected;
+    }
+
+    selectFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.epub';
+        
+        if (this.isMobile) {
+            input.setAttribute('capture', 'environment');
+        }
+
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (file && file.name.endsWith('.epub')) {
+                await this.loadEPUB(file);
+            } else {
+                this.showError('Пожалуйста, выберите EPUB файл');
+            }
+        };
+
+        input.click();
+    }
+
+    async loadEPUB(file) {
+        try {
+            this.selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('convertBtn').disabled = true;
+            this.showStatus('Анализ структуры EPUB...');
+            this.showProgress(10);
+
+            this.chapters = await this.parseEPUB(file);
+
+            this.updateRangeOptions();
+            this.updatePaymentChapters();
+            this.updateVolumeChapters();
+            this.updateVolumeTable();
+
+            document.getElementById('convertBtn').disabled = false;
+            this.showStatus(`Загружено глав: ${this.chapters.length}`);
+            this.hideProgress();
+
+        } catch (error) {
+            this.showError('Ошибка загрузки файла: ' + error.message);
+        }
+    }
+
+    async parseEPUB(file) {
+        try {
+            const zip = await JSZip.loadAsync(file);
+            const chapters = [];
+
+            const containerContent = await zip.file('META-INF/container.xml').async('text');
+            const containerParser = new DOMParser();
+            const containerDoc = containerParser.parseFromString(containerContent, 'text/xml');
+            const rootfile = containerDoc.querySelector('rootfile');
+            const opfPath = rootfile.getAttribute('full-path');
+
+            const opfContent = await zip.file(opfPath).async('text');
+            const opfParser = new DOMParser();
+            const opfDoc = opfParser.parseFromString(opfContent, 'text/xml');
+
+            const manifest = {};
+            const manifestItems = opfDoc.querySelectorAll('manifest item');
+            manifestItems.forEach(item => {
+                const id = item.getAttribute('id');
+                const href = item.getAttribute('href');
+                const mediaType = item.getAttribute('media-type');
+                if (id && href) {
+                    const opfDir = opfPath.substring(0, opfPath.lastIndexOf('/') + 1);
+                    const absoluteHref = opfDir + href;
+                    manifest[id] = { href: absoluteHref, mediaType };
+                }
+            });
+
+            const spineItems = opfDoc.querySelectorAll('spine itemref');
+            const spine = [];
+            spineItems.forEach(item => {
+                const idref = item.getAttribute('idref');
+                if (manifest[idref] &&
+                   (manifest[idref].mediaType === 'application/xhtml+xml' ||
+                    manifest[idref].href.endsWith('.html') ||
+                    manifest[idref].href.endsWith('.xhtml'))) {
+                    spine.push(idref);
+                }
+            });
+
+            for (let i = 0; i < spine.length; i++) {
+                const spineId = spine[i];
+                const item = manifest[spineId];
+
+                if (!item) continue;
+
+                // Фильтрация технических файлов как в Python коде
+                const name = item.href.toLowerCase();
+                if (name.includes('nav') || name.includes('toc') || name.includes('ncx') || name.includes('cover')) {
+                    continue;
+                }
+
+                try {
+                    const chapterContent = await zip.file(item.href).async('text');
+                    const chapter = await this.parseChapter(chapterContent, i);
+                    if (chapter) {
+                        chapters.push(chapter);
+                    }
+                } catch (error) {
+                    console.warn(`Ошибка чтения главы ${item.href}:`, error);
+                    chapters.push({
+                        title: `Глава ${i + 1} (ошибка загрузки)`,
+                        content: '<p>Не удалось загрузить содержимое главы.</p>'
+                    });
+                }
+
+                const progress = 10 + Math.round((i / spine.length) * 80);
+                this.showProgress(progress);
+                this.showStatus(`Загрузка глав: ${i + 1}/${spine.length}`);
+            }
+
+            return chapters;
+
+        } catch (error) {
+            console.error('EPUB parsing error:', error);
+            throw new Error(`Ошибка парсинга EPUB: ${error.message}`);
+        }
+    }
+
+    async parseChapter(content, index) {
+        // Удаляем XML декларацию и DOCTYPE как в Python коде
+        content = content.replace(/<\?xml[^>]*\?>/gi, '')
+                        .replace(/<!DOCTYPE[^>]*>/gi, '');
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(content, 'text/html');
+
+        let title = this.extractTitle(doc);
+        if (!title) {
+            title = `Глава ${index + 1}`;
+        }
+
+        // Очистка HTML как в Python коде
+        this.cleanHTML(doc);
+
+        return {
+            title: title,
+            content: doc.body.innerHTML
+        };
+    }
+
+    extractTitle(doc) {
+        // Используем те же селекторы что и в Python коде
+        const titleSelectors = ['h1', 'h2', 'h3', 'title'];
+
+        for (const selector of titleSelectors) {
+            const element = doc.querySelector(selector);
+            if (element && element.textContent.trim()) {
+                let title = element.textContent.trim();
+                // Убираем HTML теги как в Python коде
+                title = title.replace(/<[^>]*>/g, '');
+                // Убираем лишние пробелы
+                title = title.replace(/\s+/g, ' ').trim();
+                return title;
+            }
+        }
+
+        return null;
+    }
+
+    cleanHTML(doc) {
+        // Удаляем только скрипты, стили и навигацию как в Python коде
+        // НЕ удаляем заголовки здесь - это делается в removeHeadersFromHTML
+        const elementsToRemove = ['script', 'style', 'nav', 'header', 'footer'];
+        elementsToRemove.forEach(tag => {
+            const elements = doc.querySelectorAll(tag);
+            elements.forEach(el => el.remove());
+        });
+
+        // Удаляем изображения
+        const images = doc.querySelectorAll('img');
+        images.forEach(img => img.remove());
+    }
+
+    updateSelectionCount() {
+        const selectedCount = this.getSelectedChapters().size;
+        const totalCount = this.chapters.length;
+        const status = selectedCount > 0 ?
+            `Выбрано: ${selectedCount} из ${totalCount} глав` :
+            `Глав: ${totalCount}`;
+        document.getElementById('statusLabel').textContent = status;
+    }
+
+    updatePaymentChapters() {
+        const select = document.getElementById('paidFromChapter');
+        select.innerHTML = '';
+
+        this.chapters.forEach((chapter, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.textContent = `${index + 1}. ${chapter.title.substring(0, 30)}${chapter.title.length > 30 ? '...' : ''}`;
+            select.appendChild(option);
+        });
+    }
+
+    updateVolumeChapters() {
+        const select = document.getElementById('volumeChapter');
+        select.innerHTML = '';
+
+        this.chapters.forEach((chapter, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.textContent = `${index + 1}. ${chapter.title.substring(0, 30)}${chapter.title.length > 30 ? '...' : ''}`;
+            select.appendChild(option);
+        });
+    }
+
+    addVolumeRule() {
+        const chapterIndex = parseInt(document.getElementById('volumeChapter').value);
+        const volumeName = document.getElementById('volumeName').value.trim();
+
+        if (!volumeName) {
+            this.showError('Введите название тома');
+            return;
+        }
+
+        this.volumeRules.set(chapterIndex, volumeName);
+        this.updateVolumeTable();
+        document.getElementById('volumeName').value = '';
+
+        // Сортируем как в Python коде
+        this.volumeRules = new Map([...this.volumeRules.entries()].sort((a, b) => a[0] - b[0]));
+    }
+
+    deleteVolumeRule() {
+        if (this.currentVolumeTableSelection !== null) {
+            const rows = document.getElementById('volumeTableBody').getElementsByTagName('tr');
+            if (rows[this.currentVolumeTableSelection]) {
+                const chapterIndex = parseInt(rows[this.currentVolumeTableSelection].getAttribute('data-index'));
+                this.volumeRules.delete(chapterIndex);
+                this.updateVolumeTable();
+                this.currentVolumeTableSelection = null;
+                document.getElementById('deleteVolume').style.display = 'none';
+            }
+        }
+    }
+
+    selectVolumeTableRow(row) {
+        const rows = document.getElementById('volumeTableBody').getElementsByTagName('tr');
+        for (let r of rows) {
+            r.classList.remove('selected');
+        }
+
+        row.classList.add('selected');
+        this.currentVolumeTableSelection = Array.from(rows).indexOf(row);
+        document.getElementById('deleteVolume').style.display = 'block';
+    }
+
+    updateVolumeTable() {
+        const tbody = document.getElementById('volumeTableBody');
+        tbody.innerHTML = '';
+
+        const sortedRules = Array.from(this.volumeRules.entries()).sort((a, b) => a[0] - b[0]);
+
+        if (sortedRules.length === 0) {
+            document.getElementById('deleteVolume').style.display = 'none';
+            return;
+        }
+
+        sortedRules.forEach(([chapterIndex, volumeName]) => {
+            const chapterTitle = this.chapters[chapterIndex] ? 
+                this.chapters[chapterIndex].title.substring(0, 20) + (this.chapters[chapterIndex].title.length > 20 ? '...' : '') : 
+                'Неизвестно';
+            const row = document.createElement('tr');
+            row.setAttribute('data-index', chapterIndex);
+            row.innerHTML = `
+                <td>${chapterIndex + 1}. ${chapterTitle}</td>
+                <td>${volumeName}</td>
+                <td><button class="btn-delete-small" data-index="${chapterIndex}">×</button></td>
+            `;
+
+            row.querySelector('.btn-delete-small').addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.volumeRules.delete(chapterIndex);
+                this.updateVolumeTable();
+            });
+
+            tbody.appendChild(row);
+        });
+    }
+
+    async convert() {
+        if (!this.selectedFile || this.getSelectedChapters().size === 0) {
+            this.showError('Выберите файл и хотя бы одну главу!');
+            return;
+        }
+
+        try {
+            this.showStatus('Начало конвертации...');
+            this.showProgress(0);
+            
+            this.generatedFiles = [];
+            document.getElementById('downloadLinks').innerHTML = '';
+            document.getElementById('downloadSection').classList.remove('active');
+
+            const paymentMode = document.querySelector('input[name="payment"]:checked').value;
+            const paidFromChapter = parseInt(document.getElementById('paidFromChapter').value) || 0;
+            const splitFiles = document.getElementById('splitFiles').checked;
+            const chunkSize = parseInt(document.getElementById('chunkSize').value) || 50;
+
+            const selectedChaptersArray = Array.from(this.getSelectedChapters()).sort((a, b) => a - b);
+            let currentTextBuffer = '';
+            let chunkCounter = 1;
+            let chaptersInCurrentChunk = 0;
+
+            // Сортируем правила томов как в Python коде
+            const sortedVolIndices = Array.from(this.volumeRules.keys()).sort((a, b) => a - b);
+
+            for (let i = 0; i < selectedChaptersArray.length; i++) {
+                const chapterIndex = selectedChaptersArray[i];
+                const progress = Math.round((i / selectedChaptersArray.length) * 100);
+                this.showProgress(progress);
+                this.showStatus(`Конвертация главы ${i + 1} из ${selectedChaptersArray.length}...`);
+
+                const chapterText = await this.convertChapter(chapterIndex, paymentMode, paidFromChapter, sortedVolIndices);
+                currentTextBuffer += chapterText;
+                chaptersInCurrentChunk++;
+
+                // Логика разбиения на части как в Python коде
+                if (splitFiles && chaptersInCurrentChunk >= chunkSize) {
+                    this.saveFileChunk(currentTextBuffer, chunkCounter);
+                    chunkCounter++;
+                    chaptersInCurrentChunk = 0;
+                    currentTextBuffer = '';
+                }
+
+                await this.delay(50);
+            }
+
+            // Сохранение остатка или целого файла как в Python коде
+            if (currentTextBuffer) {
+                currentTextBuffer = this.cleanXmlArtifacts(currentTextBuffer);
+                if (splitFiles) {
+                    this.saveFileChunk(currentTextBuffer, chunkCounter);
+                    this.showSuccess(`Конвертация завершена! Создано ${chunkCounter} файлов.`);
+                } else {
+                    this.saveSingleFile(currentTextBuffer);
+                    this.showSuccess('Конвертация завершена! Файл сохранен.');
+                }
+            }
+
+            this.showProgress(100);
+            this.showStatus('Конвертация завершена!');
+
+            document.getElementById('downloadSection').classList.add('active');
+
+        } catch (error) {
+            this.showError('Ошибка конвертации: ' + error.message);
+        }
+    }
+
+    saveSingleFile(content) {
+        const filename = this.selectedFile.name.replace('.epub', '.md');
+        this.generatedFiles.push({ content, filename });
+        this.createDownloadLink(content, filename);
+    }
+
+    saveFileChunk(content, chunkNumber) {
+        const filename = this.selectedFile.name.replace('.epub', `_part${chunkNumber}.md`);
+        this.generatedFiles.push({ content, filename });
+        this.createDownloadLink(content, filename);
+    }
+
+    createDownloadLink(content, filename) {
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const fileSize = this.formatFileSize(blob.size);
+
+        const linkContainer = document.createElement('div');
+        linkContainer.className = 'download-link';
+        linkContainer.innerHTML = `
+            <div class="file-info">
+                <div class="file-name">${filename}</div>
+                <div class="file-size">${fileSize}</div>
+            </div>
+            <button class="download-btn" data-url="${url}" data-filename="${filename}">
+                Скачать
+            </button>
+        `;
+
+        const downloadBtn = linkContainer.querySelector('.download-btn');
+        downloadBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.downloadFile(url, filename);
+        });
+
+        document.getElementById('downloadLinks').appendChild(linkContainer);
+    }
+
+    downloadFile(url, filename) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.style.display = 'none';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 10000);
+    }
+
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    async convertChapter(chapterIndex, paymentMode, paidFromChapter, sortedVolIndices) {
+        const chapter = this.chapters[chapterIndex];
+        if (!chapter) return '';
+
+        // Очищаем HTML от заголовков как в Python коде
+        let cleanedContent = this.removeHeadersFromHTML(chapter.content);
+        
+        // Конвертируем в Markdown
+        let mdContent = this.turndownService.turndown(cleanedContent);
+        
+        // Удаляем изображения из Markdown как в Python коде
+        mdContent = this.removeImagesFromMarkdown(mdContent);
+        
+        // Очищаем Markdown как в Python коде
+        mdContent = this.cleanMarkdown(mdContent);
+
+        // Определяем статус платности как в Python коде
+        const paymentStatus = this.getPaymentStatus(chapterIndex, paymentMode, paidFromChapter);
+        
+        // Определяем том как в Python коде
+        let currentVolume = "";
+        for (const volIdx of sortedVolIndices) {
+            if (chapterIndex >= volIdx) {
+                currentVolume = this.volumeRules.get(volIdx);
+            } else {
+                break;
+            }
+        }
+
+        // Форматируем заголовок как в Python коде
+        const cleanTitle = chapter.title.replace(/\|/g, ' ').replace(/:/g, ' ').trim();
+        const headerLine = ` # [${cleanTitle} :|: :|: ${paymentStatus} :|: ${currentVolume}]`;
+
+        // Формируем полный текст главы как в Python коде
+        return `${headerLine}\n${mdContent}\n`;
+    }
+
+    removeHeadersFromHTML(htmlContent) {
+        // Убираем <title> как в Python коде
+        let cleaned = htmlContent.replace(/<title[^>]*>.*?<\/title>/gi, '');
+        // Удаляем ПЕРВЫЙ h1/h2/h3 как в Python коде
+        cleaned = cleaned.replace(/<h[1-3][^>]*>.*?<\/h[1-3]>/i, '');
+        return cleaned;
+    }
+
+    removeImagesFromMarkdown(markdownContent) {
+        // Удаляем изображения из Markdown как в Python коде
+        markdownContent = markdownContent.replace(/!\[([^\]]*)\]\([^)]+\)/g, '');
+        markdownContent = markdownContent.replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, '');
+        markdownContent = markdownContent.replace(/<img[^>]*>/g, '');
+        return markdownContent;
+    }
+
+    cleanMarkdown(content) {
+        // Убираем лишние пробелы в начале строк как в Python коде
+        let lines = content.split('\n').map(line => line.trimStart());
+        content = lines.join('\n').trim();
+        
+        // Убираем двойные пустые строки внутри текста главы как в Python коде
+        content = content.replace(/\n\n+/g, '\n');
+        
+        return content;
+    }
+
+    cleanXmlArtifacts(content) {
+        // Очищаем от XML артефактов как в Python коде
+        content = content.replace(/xml version='[^']+' encoding='[^']+'?/g, '');
+        return content;
+    }
+
+    getPaymentStatus(chapterIndex, paymentMode, paidFromChapter) {
+        // Та же логика что и в Python коде
+        switch (paymentMode) {
+            case 'all_free': return '0';
+            case 'all_paid': return '1';
+            case 'paid_from':
+                return chapterIndex >= paidFromChapter ? '1' : '0';
+            default: return '1';
+        }
+    }
+
+    showProgress(percent) {
+        document.getElementById('progressBar').style.display = 'flex';
+        document.getElementById('progressFill').style.width = percent + '%';
+        document.getElementById('progressText').textContent = percent + '%';
+    }
+
+    hideProgress() {
+        document.getElementById('progressBar').style.display = 'none';
+    }
+
+    showStatus(message) {
+        document.getElementById('statusLabel').textContent = message;
+    }
+
+    showError(message) {
+        if (this.isMobile) {
+            alert('Ошибка: ' + message);
+        } else {
+            alert('Ошибка: ' + message);
+        }
+        this.showStatus('Ошибка');
+        this.hideProgress();
+    }
+
+    showSuccess(message) {
+        this.showStatus(message);
+    }
+
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    new EPUBConverter();
+});
+</script>
+</body>
+</html>
